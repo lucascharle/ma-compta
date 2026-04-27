@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ma Comptabilité</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0d0f14;--bg2:#13161e;--bg3:#1a1e28;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);--text:#e8eaf0;--text2:#8b90a0;--text3:#555c70;--green:#2ecc8a;--green-bg:rgba(46,204,138,0.1);--red:#f04f4f;--red-bg:rgba(240,79,79,0.1);--blue:#4e8cff;--blue-bg:rgba(78,140,255,0.1);--amber:#f5a623;--radius:12px;--radius-sm:8px;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+  #setup-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;}
+  .setup-card{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:36px;width:100%;max-width:480px;}
+  .setup-card h1{font-size:22px;font-weight:600;margin-bottom:6px;} .setup-card h1 span{color:var(--blue);}
+  .setup-intro{font-size:13px;color:var(--text3);margin-bottom:24px;line-height:1.7;}
+  .guide-box{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;margin-bottom:22px;font-size:12px;color:var(--text2);line-height:1.8;}
+  .guide-box strong{color:var(--text);} .guide-box a{color:var(--blue);text-decoration:none;} .guide-box a:hover{text-decoration:underline;}
+  .setup-fields{display:flex;flex-direction:column;gap:14px;margin-bottom:18px;}
+  .setup-field label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;display:block;margin-bottom:5px;}
+  .setup-field input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-size:14px;padding:10px 14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.15s;}
+  .setup-field input:focus{border-color:var(--blue);}
+  .setup-field small{font-size:11px;color:var(--text3);margin-top:4px;display:block;}
+  .setup-btn{width:100%;background:var(--blue);border:none;border-radius:var(--radius-sm);color:#fff;font-size:14px;font-weight:600;padding:12px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity 0.15s;}
+  .setup-btn:hover{opacity:0.88;} .setup-btn:disabled{opacity:0.4;cursor:not-allowed;}
+  .setup-error{background:var(--red-bg);border:1px solid var(--red);border-radius:var(--radius-sm);color:var(--red);font-size:13px;padding:10px 14px;margin-bottom:14px;display:none;}
+
+  #app{display:none;}
+  header{background:var(--bg2);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+  .logo{font-size:17px;font-weight:600;} .logo span{color:var(--blue);}
+  .hright{display:flex;gap:8px;align-items:center;}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--green);}
+  .sync-dot.syncing{background:var(--amber);animation:pulse 1s infinite;}
+  .sync-dot.error{background:var(--red);}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+  .sync-lbl{font-size:12px;color:var(--text3);}
+  .hbtn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:12px;padding:7px 13px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.15s;}
+  .hbtn:hover{border-color:var(--border2);color:var(--text);}
+
+  .container{max-width:960px;margin:0 auto;padding:28px 24px 80px;}
+
+  .balance-hero{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:32px;margin-bottom:18px;text-align:center;}
+  .bal-lbl{font-size:11px;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px;}
+  .bal-amt{font-family:'DM Mono',monospace;font-size:52px;font-weight:500;letter-spacing:-2px;margin-bottom:6px;transition:color 0.3s;}
+  .bal-amt.pos{color:var(--green);} .bal-amt.neg{color:var(--red);} .bal-amt.zero{color:var(--text2);}
+  .bal-sub{font-size:12px;color:var(--text3);margin-bottom:14px;}
+  .bal-actions{display:flex;gap:8px;justify-content:center;}
+
+  .kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;}
+  .kpi{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;}
+  .kpi-lbl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:6px;}
+  .kpi-val{font-size:20px;font-weight:500;font-family:'DM Mono',monospace;}
+  .kpi-val.green{color:var(--green);} .kpi-val.red{color:var(--red);} .kpi-val.blue{color:var(--blue);}
+
+  .month-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .month-nm{font-size:17px;font-weight:500;}
+  .nav-btns{display:flex;gap:6px;}
+  .nav-btn{width:34px;height:34px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+  .nav-btn:hover{border-color:var(--border2);color:var(--text);}
+  .today-btn{background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-size:12px;padding:0 12px;height:34px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.15s;}
+  .today-btn:hover{border-color:var(--border2);color:var(--text);}
+
+  .add-form{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;margin-bottom:18px;}
+  .form-ttl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:14px;}
+  .type-toggle{display:flex;background:var(--bg3);border-radius:8px;padding:3px;width:fit-content;margin-bottom:14px;}
+  .type-btn{padding:7px 22px;border-radius:6px;border:none;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;background:transparent;color:var(--text3);transition:all 0.15s;}
+  .type-btn.active-dep{background:var(--red-bg);color:var(--red);}
+  .type-btn.active-rec{background:var(--green-bg);color:var(--green);}
+  .fields-3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:10px;}
+  .fields-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .field{display:flex;flex-direction:column;gap:5px;}
+  .field label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;}
+  .field input,.field select{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:13px;padding:9px 12px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.15s;width:100%;}
+  .field input:focus,.field select:focus{border-color:var(--blue);}
+  .field select option{background:var(--bg3);}
+  .submit-btn{width:100%;background:var(--blue);border:none;border-radius:var(--radius-sm);color:#fff;font-size:14px;font-weight:600;padding:11px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity 0.15s;}
+  .submit-btn:hover{opacity:0.88;} .submit-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+  .sec-lbl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;}
+  .tx-list{display:flex;flex-direction:column;gap:6px;}
+  .tx-item{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 16px;display:flex;align-items:center;gap:12px;transition:border-color 0.15s;}
+  .tx-item:hover{border-color:var(--border2);}
+  .tx-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .tx-dot.dep{background:var(--red);} .tx-dot.rec{background:var(--green);}
+  .tx-info{flex:1;min-width:0;}
+  .tx-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tx-meta{font-size:12px;color:var(--text3);margin-top:2px;}
+  .tx-badge{font-size:11px;padding:2px 8px;border-radius:20px;flex-shrink:0;font-weight:500;}
+  .tx-badge.dep{background:var(--red-bg);color:var(--red);} .tx-badge.rec{background:var(--green-bg);color:var(--green);}
+  .tx-amt{font-family:'DM Mono',monospace;font-size:15px;font-weight:500;min-width:100px;text-align:right;flex-shrink:0;}
+  .tx-amt.dep{color:var(--red);} .tx-amt.rec{color:var(--green);}
+  .del-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:15px;padding:2px 4px;opacity:0;transition:all 0.15s;flex-shrink:0;}
+  .tx-item:hover .del-btn{opacity:1;} .del-btn:hover{color:var(--red);}
+  .empty{text-align:center;padding:40px;color:var(--text3);font-size:14px;background:var(--bg2);border:1px dashed var(--border2);border-radius:var(--radius);}
+
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:300;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:28px;width:360px;}
+  .modal h3{font-size:16px;font-weight:500;margin-bottom:16px;}
+  .modal input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-size:22px;font-family:'DM Mono',monospace;padding:12px 16px;margin-bottom:14px;text-align:right;outline:none;}
+  .modal input:focus{border-color:var(--blue);}
+  .modal-btns{display:flex;gap:8px;}
+  .btn-p{flex:1;background:var(--blue);color:#fff;border:none;border-radius:var(--radius-sm);padding:10px;font-size:14px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;}
+  .btn-g{background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius-sm);padding:10px 16px;font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+
+  @media(max-width:600px){
+    .container{padding:14px 12px 60px;} .kpi-row{grid-template-columns:1fr 1fr;}
+    .kpi-row .kpi:last-child{grid-column:span 2;} .fields-3{grid-template-columns:1fr;}
+    .fields-2{grid-template-columns:1fr;} .bal-amt{font-size:36px;} header{padding:14px 16px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="setup-screen">
+  <div class="setup-card">
+    <h1>ma<span>compta</span></h1>
+    <p class="setup-intro">Connectez une base de données Firebase gratuite pour sauvegarder vos données en permanence et les partager avec votre serveur Discord.</p>
+
+    <div class="guide-box">
+      <strong>Comment configurer Firebase (3 min) :</strong><br>
+      1. Allez sur <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> → Créer un projet<br>
+      2. Dans le projet → <strong>Firestore Database</strong> → Créer une base → Mode test<br>
+      3. Paramètres du projet (⚙️) → Vos applications → Ajouter une app Web<br>
+      4. Copiez <strong>apiKey</strong> et <strong>projectId</strong> ci-dessous<br>
+      5. Partagez ce fichier HTML + le nom du groupe avec vos membres Discord
+    </div>
+
+    <div class="setup-error" id="setup-error"></div>
+
+    <div class="setup-fields">
+      <div class="setup-field">
+        <label>API Key</label>
+        <input type="text" id="cfg-apikey" placeholder="AIzaSy..." autocomplete="off" />
+      </div>
+      <div class="setup-field">
+        <label>Project ID</label>
+        <input type="text" id="cfg-projectid" placeholder="mon-projet-12345" autocomplete="off" />
+      </div>
+      <div class="setup-field">
+        <label>Nom du groupe</label>
+        <input type="text" id="cfg-group" placeholder="serveur-discord" autocomplete="off" />
+        <small>Tous ceux qui utilisent le même nom partagent les mêmes données.</small>
+      </div>
+    </div>
+
+    <button class="setup-btn" id="setup-btn" onclick="connectFirebase()">Se connecter →</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3>Solde de départ</h3>
+    <input type="number" id="initial-input" placeholder="1500.00" step="0.01" />
+    <div class="modal-btns">
+      <button class="btn-g" onclick="closeModal()">Annuler</button>
+      <button class="btn-p" onclick="saveInitial()">Valider</button>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="logo">ma<span>compta</span></div>
+    <div class="hright">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span class="sync-lbl" id="sync-lbl">Connecté</span>
+      <button class="hbtn" onclick="exportCSV()">Exporter CSV</button>
+      <button class="hbtn" onclick="logout()">Changer de config</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="balance-hero">
+      <div class="bal-lbl">Solde actuel</div>
+      <div class="bal-amt zero" id="bal-amt">—</div>
+      <div class="bal-sub" id="bal-sub">Chargement...</div>
+      <div class="bal-actions">
+        <button class="hbtn" onclick="openModal()">Modifier le solde de départ</button>
+      </div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-lbl">Recettes du mois</div><div class="kpi-val green" id="kpi-rec">—</div></div>
+      <div class="kpi"><div class="kpi-lbl">Dépenses du mois</div><div class="kpi-val red" id="kpi-dep">—</div></div>
+      <div class="kpi"><div class="kpi-lbl">Bilan du mois</div><div class="kpi-val blue" id="kpi-net">—</div></div>
+    </div>
+
+    <div class="month-bar">
+      <div class="month-nm" id="month-nm">—</div>
+      <div class="nav-btns">
+        <button class="today-btn" onclick="goToday()">Aujourd'hui</button>
+        <button class="nav-btn" onclick="changeMonth(-1)">&#8249;</button>
+        <button class="nav-btn" onclick="changeMonth(1)">&#8250;</button>
+      </div>
+    </div>
+
+    <div class="add-form">
+      <div class="form-ttl">Nouvelle transaction</div>
+      <div class="type-toggle">
+        <button class="type-btn active-dep" id="btn-dep" onclick="setType('dep')">Dépense</button>
+        <button class="type-btn" id="btn-rec" onclick="setType('rec')">Recette</button>
+      </div>
+      <div class="fields-3">
+        <div class="field"><label>Nom / description</label><input type="text" id="f-name" placeholder="Ex : Courses, Salaire..." /></div>
+        <div class="field"><label>Montant (€)</label><input type="number" id="f-amount" placeholder="0.00" step="0.01" min="0" /></div>
+        <div class="field"><label>Date</label><input type="date" id="f-date" /></div>
+      </div>
+      <div class="fields-2">
+        <div class="field"><label>Catégorie</label><select id="f-cat"></select></div>
+        <div class="field"><label>Note (optionnel)</label><input type="text" id="f-note" placeholder="Précision..." /></div>
+      </div>
+      <button class="submit-btn" id="submit-btn" onclick="addTx()">+ Ajouter la transaction</button>
+    </div>
+
+    <div class="sec-lbl" id="sec-lbl">Transactions</div>
+    <div class="tx-list" id="tx-list"><div class="empty">Chargement...</div></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const MONTHS=["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+const CATS_DEP=["Véhicule","Nourriture","Armement","Matériel","Réparation","Autre"];
+const CATS_REC=["Prime","Remboursement","Autre"];
+
+let db,groupId,txType='dep',transactions=[],initialBalance=0,unsubTx,unsubCfg;
+const now=new Date();
+let vm=now.getMonth(),vy=now.getFullYear();
+
+const fmt=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+
+function setSyncing(s){
+  document.getElementById('sync-dot').className='sync-dot'+(s==='syncing'?' syncing':s==='error'?' error':'');
+  document.getElementById('sync-lbl').textContent=s==='syncing'?'Synchronisation...':s==='error'?'Erreur réseau':'Synchronisé';
+}
+
+async function connectFirebase(){
+  const apiKey=document.getElementById('cfg-apikey').value.trim();
+  const projectId=document.getElementById('cfg-projectid').value.trim();
+  const group=document.getElementById('cfg-group').value.trim().replace(/[^a-zA-Z0-9_-]/g,'-').toLowerCase();
+  const err=document.getElementById('setup-error');
+  const btn=document.getElementById('setup-btn');
+  err.style.display='none';
+  if(!apiKey||!projectId||!group){err.textContent='Veuillez remplir tous les champs.';err.style.display='block';return;}
+  btn.disabled=true;btn.textContent='Connexion...';
+  try{
+    if(firebase.apps.length)await firebase.apps[0].delete();
+    const app=firebase.initializeApp({apiKey,authDomain:`${projectId}.firebaseapp.com`,projectId});
+    db=firebase.firestore(app);groupId=group;
+    await db.collection('groups').doc(groupId).collection('config').doc('settings').get();
+    localStorage.setItem('compta_cfg',JSON.stringify({apiKey,projectId,group}));
+    launchApp();
+  }catch(e){
+    err.textContent='Connexion échouée : '+(e.message||'Vérifiez vos identifiants Firebase et que Firestore est activé en mode test.');
+    err.style.display='block';btn.disabled=false;btn.textContent='Se connecter →';
+  }
+}
+
+function launchApp(){
+  document.getElementById('setup-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  const colTx=db.collection('groups').doc(groupId).collection('transactions');
+  const colCfg=db.collection('groups').doc(groupId).collection('config');
+  unsubCfg=colCfg.doc('settings').onSnapshot(s=>{initialBalance=s.exists?(s.data().initialBalance||0):0;render();});
+  unsubTx=colTx.orderBy('date','desc').onSnapshot(s=>{
+    transactions=s.docs.map(d=>({id:d.id,...d.data()}));setSyncing('ok');render();
+  },()=>setSyncing('error'));
+  const d=new Date();
+  document.getElementById('f-date').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  setType('dep');
+}
+
+function logout(){
+  if(unsubTx)unsubTx();if(unsubCfg)unsubCfg();
+  localStorage.removeItem('compta_cfg');
+  document.getElementById('setup-screen').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('setup-btn').disabled=false;
+  document.getElementById('setup-btn').textContent='Se connecter →';
+}
+
+function setType(t){
+  txType=t;
+  document.getElementById('btn-dep').className='type-btn'+(t==='dep'?' active-dep':'');
+  document.getElementById('btn-rec').className='type-btn'+(t==='rec'?' active-rec':'');
+  const cats=t==='dep'?CATS_DEP:CATS_REC;
+  document.getElementById('f-cat').innerHTML='<option value="">— Aucune —</option>'+cats.map(c=>`<option>${c}</option>`).join('');
+}
+
+function changeMonth(d){vm+=d;if(vm>11){vm=0;vy++;}if(vm<0){vm=11;vy--;}render();}
+function goToday(){vm=now.getMonth();vy=now.getFullYear();render();}
+
+async function addTx(){
+  const name=document.getElementById('f-name').value.trim();
+  const amount=parseFloat(document.getElementById('f-amount').value);
+  const date=document.getElementById('f-date').value;
+  const cat=document.getElementById('f-cat').value;
+  const note=document.getElementById('f-note').value.trim();
+  if(!name||isNaN(amount)||amount<=0||!date){document.getElementById('f-name').focus();return;}
+  const btn=document.getElementById('submit-btn');btn.disabled=true;setSyncing('syncing');
+  try{
+    await db.collection('groups').doc(groupId).collection('transactions').add({
+      name,amount,date,cat,note,type:txType,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    document.getElementById('f-name').value='';
+    document.getElementById('f-amount').value='';
+    document.getElementById('f-note').value='';
+  }catch(e){alert('Erreur : '+e.message);setSyncing('error');}
+  btn.disabled=false;
+}
+
+async function delTx(id){
+  if(!confirm('Supprimer cette transaction ?'))return;
+  setSyncing('syncing');
+  try{await db.collection('groups').doc(groupId).collection('transactions').doc(id).delete();}
+  catch(e){alert('Erreur : '+e.message);setSyncing('error');}
+}
+
+function openModal(){document.getElementById('initial-input').value=initialBalance||'';document.getElementById('modal').classList.add('open');}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+async function saveInitial(){
+  const v=parseFloat(document.getElementById('initial-input').value);
+  if(isNaN(v))return;setSyncing('syncing');
+  try{await db.collection('groups').doc(groupId).collection('config').doc('settings').set({initialBalance:v},{merge:true});}
+  catch(e){alert('Erreur : '+e.message);}
+  closeModal();
+}
+
+function exportCSV(){
+  const rows=[['Date','Nom','Type','Catégorie','Montant','Note']];
+  [...transactions].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{
+    rows.push([t.date,t.name,t.type==='rec'?'Recette':'Dépense',t.cat||'',t.amount.toFixed(2),t.note||'']);
+  });
+  const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`compta_export.csv`;a.click();
+}
+
+function render(){
+  let bal=initialBalance;
+  for(const t of transactions)bal+=t.type==='rec'?t.amount:-t.amount;
+  const balEl=document.getElementById('bal-amt');
+  balEl.textContent=fmt(bal);
+  balEl.className='bal-amt '+(bal>0?'pos':bal<0?'neg':'zero');
+  document.getElementById('bal-sub').textContent=`Solde de départ : ${fmt(initialBalance)}`;
+  document.getElementById('month-nm').textContent=`${MONTHS[vm]} ${vy}`;
+  document.getElementById('sec-lbl').textContent=`Transactions — ${MONTHS[vm]} ${vy}`;
+
+  const mTx=transactions.filter(t=>{const d=new Date(t.date+'T12:00:00');return d.getMonth()===vm&&d.getFullYear()===vy;});
+  let rec=0,dep=0;
+  for(const t of mTx)t.type==='rec'?rec+=t.amount:dep+=t.amount;
+  const net=rec-dep;
+  document.getElementById('kpi-rec').textContent=fmt(rec);
+  document.getElementById('kpi-dep').textContent=fmt(dep);
+  const netEl=document.getElementById('kpi-net');
+  netEl.textContent=fmt(net);netEl.className='kpi-val '+(net>=0?'green':'red');
+
+  const list=document.getElementById('tx-list');
+  if(mTx.length===0){list.innerHTML='<div class="empty">Aucune transaction ce mois-ci.</div>';return;}
+  list.innerHTML=mTx.map(t=>{
+    const d=new Date(t.date+'T12:00:00');
+    const ds=d.toLocaleDateString('fr-FR',{day:'2-digit',month:'long'});
+    const meta=[ds,t.cat,t.note].filter(Boolean).join(' · ');
+    return `<div class="tx-item"><div class="tx-dot ${t.type}"></div><div class="tx-info"><div class="tx-name">${t.name}</div><div class="tx-meta">${meta}</div></div><div class="tx-badge ${t.type}">${t.type==='rec'?'Recette':'Dépense'}</div><div class="tx-amt ${t.type}">${t.type==='rec'?'+':'−'}${fmt(t.amount)}</div><button class="del-btn" onclick="delTx('${t.id}')">✕</button></div>`;
+  }).join('');
+}
+
+const saved=localStorage.getItem('compta_cfg');
+if(saved){
+  try{const c=JSON.parse(saved);document.getElementById('cfg-apikey').value=c.apiKey;document.getElementById('cfg-projectid').value=c.projectId;document.getElementById('cfg-group').value=c.group;connectFirebase();}
+  catch(e){localStorage.removeItem('compta_cfg');}
+}
+</script>
+</body>
+</html>
